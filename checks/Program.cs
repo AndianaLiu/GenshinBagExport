@@ -38,27 +38,41 @@ if(args.Length>2)
     var template=Path.Combine(runDirectory,"素材.xlsx");
     File.Copy(Path.GetFullPath(args[2]),template);
     byte[] original=File.ReadAllBytes(template);
-    var mappedRows=new List<BagRow> {new(113003,"东风之翎","角色与武器培养素材","角色培养素材",5,123),new(104114,"燃愿玛瑙","角色与武器培养素材","角色突破素材",5,2)};
+    var mappedRows=new List<BagRow> {
+        new(112004,"史莱姆原浆","角色与武器培养素材","角色与武器培养素材",3,2),
+        new(112016,"黑晶号角","角色与武器培养素材","角色与武器培养素材",4,3),
+        new(113003,"东风之翎","角色与武器培养素材","角色培养素材",5,123),
+        new(104114,"燃愿玛瑙","角色与武器培养素材","角色突破素材",5,2)
+    };
     var date=new DateTime(2026,10,19,12,34,56);
     var output=TemplateExport.Write(mappedRows,template,date);
     using(var z=ZipFile.OpenRead(output))
     {
-        foreach(var e in z.Entries.Where(x=>x.FullName.StartsWith("xl/worksheets/") && x.FullName.EndsWith(".xml")))
-        {
-            using var input=e.Open();
-            var xml=XDocument.Load(input);
-            var c=xml.Descendants(s+"c").ToDictionary(x=>(string)x.Attribute("r")!);
-            if(e.FullName=="xl/worksheets/sheet1.xml")
-            {
-                if(c["B2"].Element(s+"v")!.Value!="123" || c["C2"].Element(s+"v")!.Value!="0" || c["E2"].Element(s+"v")!.Value!="123" || c["E2"].Element(s+"f")==null) throw new Exception("模板周本写入或合计失败");
-            }
-            if(e.FullName=="xl/worksheets/sheet2.xml" && c["F2"].Element(s+"v")!.Value!="54") throw new Exception("宝石合计失败");
+        XNamespace rel = "http://schemas.openxmlformats.org/package/2006/relationships";
+        XNamespace r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+        var wbXml = XDocument.Load(z.GetEntry("xl/workbook.xml")!.Open());
+        var relsXml = XDocument.Load(z.GetEntry("xl/_rels/workbook.xml.rels")!.Open());
+        var relMap = relsXml.Root!.Elements(rel+"Relationship").ToDictionary(x=>(string)x.Attribute("Id")!, x=>(string)x.Attribute("Target")!);
+        var sheetPaths = wbXml.Descendants(s+"sheet").ToDictionary(
+            x=>(string)x.Attribute("name")!,
+            x=>new Uri(new Uri("http://xlsx/xl/workbook.xml"), relMap[(string)x.Attribute(r+"id")!]).AbsolutePath.TrimStart('/'));
+        Dictionary<string,XElement> ReadCells(string sheetName) {
+            using var input=z.GetEntry(sheetPaths[sheetName])!.Open();
+            return XDocument.Load(input).Descendants(s+"c").ToDictionary(x=>(string)x.Attribute("r")!);
         }
+        var normal=ReadCells("普通");
+        if(normal["B2"].Element(s+"v")!.Value!="2" || normal["E2"].Element(s+"v")!.Value!="18") throw new Exception("模板普通素材写入或合计失败");
+        var elite=ReadCells("精英");
+        if(elite["B2"].Element(s+"v")!.Value!="3" || elite["E2"].Element(s+"v")!.Value!="27") throw new Exception("模板精英素材写入或合计失败");
+        var boss=ReadCells("角色培养素材");
+        if(boss["B2"].Element(s+"v")!.Value!="123" || boss["C2"].Element(s+"v")!.Value!="0" || boss["E2"].Element(s+"v")!.Value!="123" || boss["E2"].Element(s+"f")==null) throw new Exception("模板周本写入或合计失败");
+        var gem=ReadCells("角色突破素材");
+        if(gem["F2"].Element(s+"v")!.Value!="54") throw new Exception("宝石合计失败");
     }
     if(!original.SequenceEqual(File.ReadAllBytes(template))) throw new Exception("原模板被改写");
     bool conflict=false; try{TemplateExport.Write(mappedRows,template,date);}catch(IOException){conflict=true;}
     if(!conflict) throw new Exception("未保护同名文件");
-    Console.WriteLine("PASS：模板 238 个数量、零库存、合计缓存、原文件保留及同名保护。");
+    Console.WriteLine("PASS：模板 397 个数量、零库存、合计缓存、原文件保留及同名保护。");
 }
 
 var snapshotText=SnapshotJson.Serialize(rows,"{\"uid\":\"sample-user\",\"capturedAt\":\"2026-10-19T12:34:56+08:00\",\"gameVersion\":\"7.1.0\"}");
@@ -68,10 +82,23 @@ var reloaded=BagData.Load(snapshotPath);
 if(!rows.SequenceEqual(reloaded)) throw new Exception("JSON 再导入后物品发生变化");
 using(var snapshotDoc=System.Text.Json.JsonDocument.Parse(snapshotText))
 {
+    if(snapshotDoc.RootElement.GetProperty("app").GetString()!="LUNARIS") throw new Exception("JSON 缺少 LUNARIS 标识");
+    if(snapshotDoc.RootElement.GetProperty("version").GetString()!=SnapshotJson.DefaultLunarisVersion) throw new Exception("JSON 缺少默认 Lunaris 版本号");
+    if(snapshotDoc.RootElement.GetProperty("plans").ValueKind!=System.Text.Json.JsonValueKind.Array) throw new Exception("JSON 缺少 plans 数组");
+    if(snapshotDoc.RootElement.GetProperty("inventory").GetProperty("202").GetInt64()!=9876543) throw new Exception("JSON inventory 摩拉数量不符");
     if(snapshotDoc.RootElement.GetProperty("uid").GetString()!="sample-user") throw new Exception("JSON UID 未保留");
     if(snapshotDoc.RootElement.GetProperty("capturedAt").GetString()!="2026-10-19T12:34:56+08:00") throw new Exception("JSON 采集时间未保留");
 }
-Console.WriteLine("PASS：JSON 导出/重读一致，UID 和原采集时间保留。");
+var lunarisSource="{\"app\":\"LUNARIS\",\"version\":\"7.2.99\",\"plans\":[{\"id\":\"p1\"}],\"inventory\":{\"202\":100,\"100013\":5}}";
+var lunarisRows=BagData.LoadJson(lunarisSource);
+if(lunarisRows.Count!=2 || lunarisRows.Single(r=>r.Id==202).Count!=100 || lunarisRows.Single(r=>r.Id==100013).Count!=5) throw new Exception("Lunaris JSON 导入失败");
+var lunarisRoundtrip=SnapshotJson.Serialize(lunarisRows,lunarisSource);
+using(var lunarisDoc=System.Text.Json.JsonDocument.Parse(lunarisRoundtrip))
+{
+    if(lunarisDoc.RootElement.GetProperty("version").GetString()!="7.2.99") throw new Exception("Lunaris 原版本号未保留");
+    if(lunarisDoc.RootElement.GetProperty("plans").GetArrayLength()!=1) throw new Exception("Lunaris 原 plans 未保留");
+}
+Console.WriteLine("PASS：Lunaris JSON 导出/重读一致，plans、version、UID 和原采集时间保留。");
 
 
 var missingTemplate=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[1]))!,Guid.NewGuid().ToString("N"),"素材.xlsx");

@@ -16,14 +16,15 @@ internal static class TemplateDedupChecks
         var unchanged=TemplateExport.WriteIfChanged(Rows(3),"900000001",state,template,time.AddSeconds(1));
         Check(unchanged==null && Directory.GetFiles(dir,"素材_*.xlsx").Length==1,"同库存重复生成副本");
         var changed=TemplateExport.WriteIfChanged(Rows(4),"900000001",state,template,time.AddSeconds(2));
-        Check(changed!=null,"库存变化未生成副本");
+        Check(changed!=null && File.Exists(changed) && !File.Exists(first),"库存变化未生成新副本或未删除旧副本");
         var otherUid=TemplateExport.WriteIfChanged(Rows(4),"900000002",state,template,time.AddSeconds(3));
-        Check(otherUid!=null,"不同 UID 未隔离");
+        Check(otherUid!=null && File.Exists(changed),"不同 UID 未隔离或误删其他 UID 副本");
         var reverted=TemplateExport.WriteIfChanged(Rows(3),"900000001",state,template,time.AddSeconds(4));
-        Check(reverted!=null,"库存变化回历史状态应生成新副本");
+        Check(reverted!=null && File.Exists(reverted) && !File.Exists(changed) && File.Exists(otherUid),"历史状态切换未生成新副本、未删除旧副本或误删其他 UID");
         File.Delete(reverted!);
         Check(TemplateExport.WriteIfChanged(Rows(3),"900000001",state,template,time.AddSeconds(5))!=null,"副本被删除后应重新生成");
+        Check(File.Exists(template),"原模板被误删");
         Check(TemplateExport.WriteIfChanged(Rows(3),"900000001",state,Path.Combine(dir,"missing.xlsx"),time)==null,"缺少模板应跳过");
-        Console.WriteLine("PASS：archive 相同库存跳过、变化生成、UID 隔离、历史状态切换及副本删除恢复。");
+        Console.WriteLine("PASS：archive 相同库存跳过、变化生成并清理旧副本、UID 隔离、历史状态切换及副本删除恢复。");
     }
 }

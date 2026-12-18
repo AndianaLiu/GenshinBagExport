@@ -26,8 +26,8 @@ public sealed class CaptureService
             throw new InvalidOperationException("请先关闭已运行的原神，再开始采集。");
         string iniPath = Path.Combine(Path.GetDirectoryName(exe)!, "config.ini");
         if (!File.Exists(iniPath) || !System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(iniPath),
-                @"(?m)^\s*game_version\s*=\s*7\.2\.0\s*$"))
-            throw new InvalidOperationException("当前配置仅适用于国服 7.2.0；游戏 config.ini 版本不匹配或无法读取。");
+                @"(?m)^\s*game_version\s*=\s*7\.3\.0\s*$"))
+            throw new InvalidOperationException("当前配置仅适用于国服 7.3.0；游戏 config.ini 版本不匹配或无法读取。");
         using var config = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "teyvatguide-native-config.json")));
         var native = config.RootElement.GetProperty("nativeConfig");
         uint storeCmd = native.GetProperty("storeCmdId").GetUInt32();
@@ -35,7 +35,7 @@ public sealed class CaptureService
         var dll = Path.Combine(AppContext.BaseDirectory, "Native", "YaeAchievementLib.dll");
         if (!File.Exists(dll)) throw new FileNotFoundException("缺少 Yae DLL。", dll);
         var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(dll)));
-        if (hash != "03CA64C077E4A26BAFE7149FE587BD574C77F69AACEB5A3DF454B15FBFDA6AF3")
+        if (hash != "F8D2B54206B67B874B7A45D2DEEB699551D57C7057E26D437A01CDC861EBB635")
             throw new InvalidDataException("DLL 与已验证配置不匹配。");
         using var pipe = new NamedPipeServerStream("YaeAchievementPipe", PipeDirection.InOut, 1, PipeTransmissionMode.Message, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -58,7 +58,7 @@ public sealed class CaptureService
         using var reader = new BinaryReader(stream, Encoding.UTF8, true);
         using var writer = new BinaryWriter(stream, Encoding.UTF8, true);
         var properties = new Dictionary<uint, double>();
-        List<object>? items = null;
+        List<(uint Id, long Count)>? items = null;
         while (true)
         {
             token.ThrowIfCancellationRequested();
@@ -88,7 +88,7 @@ public sealed class CaptureService
                     var bytes = reader.ReadBytes(length);
                     if (bytes.Length != length) throw new EndOfStreamException("背包数据不完整。");
                     if (cmd != storeCmd) throw new InvalidDataException("收到未请求的协议包。");
-                    items = MaterialPacket.Parse(bytes);
+                    items = MaterialPacket.ParseMaterials(bytes);
                     writer.Write(true); writer.Flush();
                     progress.Report($"背包已读取：{items.Count} 条材料，等待货币数据…"); break;
                 case 0xFF:
@@ -98,10 +98,22 @@ public sealed class CaptureService
                     {
                         double value = properties[prop] - (subtract == 0 ? 0 : properties[subtract]);
                         if (value < 0 || value > long.MaxValue || value != Math.Truncate(value)) throw new InvalidDataException("货币数量无效。");
-                        items.Add(new { item_id = id, kind = "material", info = new { count = (long)value } });
+                        items.Add((id, (long)value));
                     }
+                    var inventory = new Dictionary<string, long>();
+                    foreach (var group in items.GroupBy(x => x.Id).OrderBy(g => g.Key))
+                        inventory[group.Key.ToString(System.Globalization.CultureInfo.InvariantCulture)] = group.Sum(x => x.Count);
                     writer.Write(true); writer.Flush();
-                    return JsonSerializer.Serialize(new { uid, capturedAt = DateTimeOffset.Now, gameVersion = "7.2.0", items }, new JsonSerializerOptions { WriteIndented = true });
+                    return JsonSerializer.Serialize(new
+                    {
+                        app = SnapshotJson.LunarisApp,
+                        version = SnapshotJson.DefaultLunarisVersion,
+                        plans = Array.Empty<object>(),
+                        uid,
+                        capturedAt = DateTimeOffset.Now,
+                        gameVersion = "7.3.0",
+                        inventory
+                    }, new JsonSerializerOptions { WriteIndented = true });
                 default: throw new InvalidDataException("收到不支持的采集命令。");
             }
         }

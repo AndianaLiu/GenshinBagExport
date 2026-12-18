@@ -3,9 +3,12 @@ namespace GenshinBagExport;
 public static class MaterialPacket
 {
     // 顶层字段号随版本变化；根据 wire type 寻找 Item 子消息。
-    public static List<object> Parse(byte[] bytes)
+    public static List<object> Parse(byte[] bytes) =>
+        ParseMaterials(bytes).Select(x => (object)new { item_id = x.Id, kind = "material", info = new { count = x.Count } }).ToList();
+
+    public static List<(uint Id, long Count)> ParseMaterials(byte[] bytes)
     {
-        var output = new List<object>();
+        var output = new List<(uint Id, long Count)>();
         var top = new ProtoReader(bytes);
         while (top.Next(out _, out int wire))
         {
@@ -28,7 +31,7 @@ public static class MaterialPacket
             if (material)
             {
                 if (id == 0 || id > uint.MaxValue || count > uint.MaxValue) throw new InvalidDataException("材料字段超出范围。");
-                output.Add(new { item_id = (uint)id, kind = "material", info = new { count = (long)count } });
+                output.Add(((uint)id, (long)count));
             }
         }
         return output;

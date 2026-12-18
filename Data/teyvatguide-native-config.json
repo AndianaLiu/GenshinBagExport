@@ -1,34 +1,35 @@
 {
-  "id": 9,
-  "status": 7,
-  "totalProgress": 8,
-  "currentProgress": 6,
-  "finishTimestamp": 4,
+  "id": 11,
+  "status": 6,
+  "totalProgress": 3,
+  "currentProgress": 12,
+  "finishTimestamp": 8,
   "nativeConfig": {
-    "storeCmdId": 20892,
-    "achievementCmdId": 4164,
+    "storeCmdId": 28546,
+    "achievementCmdId": 23781,
+    "avatarCmdId": 3249,
     "methodRva": {
       "chinese": {
-        "updateNormalProp": 303533488,
-        "newString": 4964032,
-        "findGameObject": 21383168,
-        "eventSystemUpdate": 141048832,
-        "simulatePointerClick": 141048624,
-        "toInt32": 431309216,
-        "tcpStatePtr": 92723168,
-        "sharedInfoPtr": 92723176,
-        "decompress": 116455792
+        "updateNormalProp": 142191824,
+        "newString": 4816848,
+        "findGameObject": 5023120,
+        "eventSystemUpdate": 131188416,
+        "simulatePointerClick": 131188624,
+        "toInt32": 347430928,
+        "tcpStatePtr": 91166320,
+        "sharedInfoPtr": 91166328,
+        "decompress": 114450240
       },
       "oversea": {
-        "updateNormalProp": 303587968,
-        "newString": 4967792,
-        "findGameObject": 21387264,
-        "eventSystemUpdate": 141060368,
-        "simulatePointerClick": 141059200,
-        "toInt32": 431517696,
-        "tcpStatePtr": 92725136,
-        "sharedInfoPtr": 92725144,
-        "decompress": 116454560
+        "updateNormalProp": 142155600,
+        "newString": 4784144,
+        "findGameObject": 4989536,
+        "eventSystemUpdate": 131170992,
+        "simulatePointerClick": 131170016,
+        "toInt32": 347495296,
+        "tcpStatePtr": 91138792,
+        "sharedInfoPtr": 91138784,
+        "decompress": 114439376
       }
     }
   }

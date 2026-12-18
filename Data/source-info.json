@@ -1,15 +1,15 @@
 {
-  "sourceVersion": "0.13.0",
-  "checkedOn": "2026-11-14",
-  "gameVersion": "7.2.0",
+  "sourceVersion": "0.14.3",
+  "checkedOn": "2026-12-18",
+  "gameVersion": "7.3.0",
   "server": "国服官服",
-  "dllSha256": "03CA64C077E4A26BAFE7149FE587BD574C77F69AACEB5A3DF454B15FBFDA6AF3",
-  "comparison": "背包命令号和采集偏移已更新；Yae DLL 的 SHA-256 与 0.12.5 相同",
-  "materialCatalogSource": "https://raw.githubusercontent.com/BTMuli/TeyvatGuide/v0.13.0/src/data/WIKI/material/material.json",
-  "materialCatalogVersion": "0.13.0",
-  "materialCatalogEntries": 4813,
-  "materialCatalogSha256": "D207CBE0DE9B63777A7F3EC099E066FBB453CAF583742A451F42AB736D29AC35",
+  "dllSha256": "F8D2B54206B67B874B7A45D2DEEB699551D57C7057E26D437A01CDC861EBB635",
+  "comparison": "背包命令号、采集偏移与 Yae DLL 均已更新",
+  "materialCatalogSource": "https://raw.githubusercontent.com/BTMuli/TeyvatGuide/v0.14.3/src/data/WIKI/material/material.json",
+  "materialCatalogVersion": "0.14.3",
+  "materialCatalogEntries": 4841,
+  "materialCatalogSha256": "8F624CEFF7A8FFE9E01792289CCCDC54362D1B23BDBC63023819D485191B116B",
   "validation": "通过离线构建、样例回归及公开版检查；未执行真实游戏采集",
-  "configSource": "TeyvatGuide v0.13.0 官方 Windows x64 MSI 内 TeyvatGuide.exe 内嵌配置",
-  "configSha256": "C7A8E6CD3F3298834FE738B12DB9E3F82F5D2F8C8ADBD5FD91AE97069AD31ADF"
+  "configSource": "TeyvatGuide v0.14.3 官方 Windows x64 客户端 TeyvatGuide.exe 内嵌配置",
+  "configSha256": "0DFB47B51B6D4C909479C0EC936B840045616F2A794CC84F178D1DA528490A6A"
 }

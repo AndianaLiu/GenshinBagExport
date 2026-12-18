@@ -12,14 +12,15 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>7.2.0</Version>
-    <AssemblyVersion>7.2.0.0</AssemblyVersion>
-    <FileVersion>7.2.0.0</FileVersion>
+    <Version>7.3.0</Version>
+    <AssemblyVersion>7.3.0.0</AssemblyVersion>
+    <FileVersion>7.3.0.0</FileVersion>
     <InformationalVersion>$(Version)</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <EnableTemplateCopy Condition="'$(EnableTemplateCopy)' == ''">false</EnableTemplateCopy>
     <DefineConstants Condition="'$(EnableTemplateCopy)' == 'true'">$(DefineConstants);TEMPLATE_COPY</DefineConstants>
     <PathMap>$(MSBuildProjectDirectory)=/_/GenshinBagExport</PathMap>
+    <DefaultItemExcludes>$(DefaultItemExcludes);template-tools/**</DefaultItemExcludes>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <DebugType>none</DebugType>

@@ -55,8 +55,25 @@ public static class TemplateExport
                 File.Move(temporary,statePath,true);
             }
             finally { if(File.Exists(temporary)) File.Delete(temporary); }
+            DeletePreviousCopy(previous?.OutputPath, template, output);
             return output;
         }
+    }
+    private static void DeletePreviousCopy(string? previousPath, string template, string currentOutput)
+    {
+        if (string.IsNullOrWhiteSpace(previousPath)) return;
+        try
+        {
+            var oldPath = Path.GetFullPath(previousPath);
+            var templateDir = Path.GetDirectoryName(template);
+            if (!string.Equals(Path.GetDirectoryName(oldPath), templateDir, StringComparison.OrdinalIgnoreCase)) return;
+            if (string.Equals(oldPath, currentOutput, StringComparison.OrdinalIgnoreCase)) return;
+            if (string.Equals(oldPath, template, StringComparison.OrdinalIgnoreCase)) return;
+            if (!System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(oldPath), @"^素材_[0-9]{8}_[0-9]{6}\.xlsx$", System.Text.RegularExpressions.RegexOptions.CultureInvariant)) return;
+            if (!File.Exists(oldPath) || (File.GetAttributes(oldPath) & FileAttributes.ReparsePoint) != 0) return;
+            File.Delete(oldPath);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { }
     }
     public static string Write(List<BagRow> rows, string? template = null, DateTime? time = null)
     {
